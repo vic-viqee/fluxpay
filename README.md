@@ -1,262 +1,297 @@
 # FluxPay
 
-FluxPay is a specialized M-Pesa payment and subscription platform designed specifically for Kenyan businesses. It provides a robust, developer-friendly way to integrate M-Pesa collections into your application while managing recurring billing and customer subscriptions automatically.
+FluxPay is a standalone M-Pesa payment gateway and subscription platform for
+Kenyan businesses. Use it to accept STK Push payments, manage customers and
+recurring plans, and receive verified payment events over signed webhooks.
 
-## Live Demo
+- **Live API**: <https://fluxpay-backend.onrender.com>
+- **Live dashboard**: <https://fluxpay-frontend.onrender.com>
+- **API docs**: <https://fluxpay-backend.onrender.com/docs>
 
-- **Frontend**: [https://fluxpay-frontend.onrender.com](https://fluxpay-frontend.onrender.com)
-- **Backend API**: https://fluxpay-backend.onrender.com/api
-- **API Documentation**: https://fluxpay-backend.onrender.com/docs
+## Integrate your application
 
-## What FluxPay Does
+If you already have an app and only want to accept payments, start here:
 
-FluxPay bridges the gap between M-Pesa's APIs and your business needs. It handles:
-- **Automated Collections**: Simple STK Push integration for instant payments
-- **Subscription Management**: Automated recurring billing for service plans
-- **Business Analytics**: Comprehensive insights into revenue, customer health, and transaction trends
-- **Customer Portals**: Pre-built checkout and management interfaces for your customers
-- **Email Support**: Integrated email notifications for password resets and system updates
+- [Integration guide](docs/integration/README.md) — auth, idempotency, webhooks, reconciliation
+- [5-minute quickstart](docs/integration/quickstart.md) — works with any stack
+- [Node.js examples](docs/integration/examples-node.md) — Express and Next.js
+- [Python examples](docs/integration/examples-python.md) — FastAPI
+- [Webhook reference](docs/integration/webhooks.md) — payloads and signature verification
+- [JavaScript SDK](clients/fluxpay-js/README.md) · [Python SDK](clients/fluxpay-py/README.md)
 
-## Key Features
+Never put your API secret or webhook secret in browser code. Keep them on your server.
 
-- **Two Products in One**: FluxPay offers both subscription billing AND payment gateway services
-- **Gateway Portal** (`/gateway`): Standalone payment portal for Retail/POS and E-commerce businesses
-- **Admin Dashboard**: Full-featured admin panel with dark theme, tabs for overview, businesses, transactions, subscriptions, API keys, webhooks, plan limits, and audit trail
-- **Analytics Dashboard**: Real-time revenue trends, transaction status distribution, and subscription health visualizations
-- **Data Export**: CSV export for transactions and customer lists
-- **Streamlined Onboarding**: Auto-login after signup and frictionless registration
-- **Enhanced Security**: JWT-based session management with refresh tokens and httpOnly cookies
-- **M-Pesa Integration**: Automated STK push for collections and recurring billing
+## What FluxPay provides
 
-## Tech Stack
+- **Consumer gateway** (`/api/v1`) — API-key authenticated STK Push, status,
+  reversal, customers, and webhook management
+- **Signed webhooks** — HMAC-SHA256 over the exact bytes sent, with delivery
+  history and replay
+- **Idempotency** — `X-Idempotency-Key` prevents duplicate charges on retries
+- **Subscriptions** — service plans, recurring billing, grace period, dunning reminders
+- **Customer portal** — separate customer login for invoices and subscriptions
+- **Gateway portal** (`/gateway`) — payment links, dynamic till, transactions, API keys
 
-| Layer | Technology |
-|-------|------------|
-| Frontend | React 18, Vite, TypeScript, Tailwind CSS, Recharts |
-| Backend | Python, FastAPI, MongoDB (Beanie ODM) |
-| Database | MongoDB |
-| Email | Brevo (production) / Mailhog (local) |
-| Deployment | Docker, Render |
-
-## Local Development
+## Run locally
 
 ### Prerequisites
 
-- Python 3.12+
-- Node.js 18+
-- Docker and Docker Compose
-- M-Pesa Developer Account (for production credentials)
+- Docker and Docker Compose (recommended)
+- Or Python 3.12+ and Node.js 18+
+- A [Safaricom Daraja](https://developer.safaricom.co.ke/) account for real sandbox STK Push
 
-### Quick Start
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/vic-viqee/fluxpay.git
-   cd fluxpay
-   ```
-
-2. **Start infrastructure (MongoDB + Mailhog)**
-   ```bash
-   docker-compose up -d mongo mailhog
-   ```
-
-3. **Backend Setup**
-   ```bash
-   cd backend
-   python -m venv venv
-   source venv/bin/activate  # Linux/Mac
-   # venv\Scripts\activate   # Windows
-   
-   pip install -r requirements.txt
-   cp .env.example .env
-   ```
-
-4. **Configure `.env` file**
-   
-   The essential variables to set:
-   ```env
-   # MongoDB
-   MONGODB_URI=mongodb://localhost:27017/fluxpay
-   
-   # JWT Secrets (generate your own in production)
-   JWT_SECRET=your_super_secret_jwt_key_change_in_production
-   JWT_REFRESH_SECRET=your_super_secret_refresh_key_change_in_production
-   
-   # URLs
-   BACKEND_URL=http://localhost:8000
-   FRONTEND_URL=http://localhost:5173
-   
-   # CORS
-   ALLOWED_ORIGINS=http://localhost:5173
-   
-   # Google OAuth (optional - enables real Google login)
-   GOOGLE_CLIENT_ID=your_google_client_id
-   GOOGLE_CLIENT_SECRET=your_google_client_secret
-   GOOGLE_REDIRECT_URI=http://localhost:8000/api/auth/google/callback
-   
-   # Email (for local testing use Mailhog)
-   EMAIL_HOST=localhost
-   EMAIL_PORT=1025
-   EMAIL_SECURE=false
-   EMAIL_FROM=no-reply@fluxpay.com
-   
-   # M-Pesa (get from https://developer.safaricom.co.ke/)
-   MPESA_CONSUMER_KEY=your_consumer_key
-   MPESA_CONSUMER_SECRET=your_consumer_secret
-   MPESA_SHORTCODE=your_shortcode
-   MPESA_PASSKEY=your_passkey
-   ```
-
-5. **Run the Backend**
-   ```bash
-   uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-   ```
-
-   Or use the provided script:
-   ```bash
-   python run.py
-   ```
-
-6. **Frontend Setup** (in a new terminal)
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
-
-7. **Access the Application**
-   - Frontend: http://localhost:5173
-   - Backend API: http://localhost:8000
-   - API Docs: http://localhost:8000/docs
-   - Mailhog (email testing): http://localhost:8025
-
-### Testing Google OAuth Locally
-
-To enable real Google login:
-
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create OAuth 2.0 credentials with redirect URI: `http://localhost:8000/api/auth/google/callback`
-3. Add credentials to `.env`:
-   ```env
-   GOOGLE_CLIENT_ID=your_client_id
-   GOOGLE_CLIENT_SECRET=your_client_secret
-   ```
-4. Restart the backend
-
-## Docker Development
-
-Run everything with Docker:
+### Docker quick start
 
 ```bash
-docker-compose up -d
+git clone https://github.com/vic-viqee/fluxpay.git
+cd fluxpay
+cp backend/.env.example backend/.env
+docker compose up -d --build
 ```
 
-This starts:
-- MongoDB on port 27017
-- Mailhog on ports 1025 (SMTP) and 8025 (Web UI)
-- Backend on port 8000
-- Frontend on port 5173
+Edit `backend/.env` before starting. At minimum set `JWT_SECRET` and
+`JWT_REFRESH_SECRET` to long random values. For real STK Push, also set your
+Daraja values:
 
-## API Overview
+```env
+MPESA_CONSUMER_KEY=your_consumer_key
+MPESA_CONSUMER_SECRET=your_consumer_secret
+MPESA_SHORTCODE=174379
+MPESA_PASSKEY=your_sandbox_passkey
+MPESA_ENVIRONMENT=sandbox
+MPESA_CALLBACK_URL=https://your-public-host/api/mpesa/callback
+```
 
-All endpoints are under `/api`.
+Services:
 
-| Category | Endpoints |
-|----------|------------|
-| **Auth** | `/auth/signup`, `/auth/login`, `/auth/refresh-token`, `/auth/google`, `/auth/forgot-password`, `/auth/reset-password/:token`, `/auth/change-password` |
-| **Gateway Auth** | `/gateway-auth/signup`, `/gateway-auth/login`, `/gateway-auth/forgot-password`, `/gateway-auth/reset-password/:token` |
-| **Payments** | `/payments/stk-push`, `/payments/simulate-stk-push`, `/payments/callback` |
-| **Gateway** | `/gateway/initiate`, `/gateway/transactions`, `/gateway/customers`, `/gateway/payment-links`, `/gateway/callback` |
-| **Subscriptions** | `POST/GET /subscriptions`, `GET/PUT/DELETE /subscriptions/:id` |
-| **Plans** | `POST/GET /plans`, `PUT/DELETE /plans/:id` |
-| **Clients** | `POST/GET /clients`, `PUT/DELETE /clients/:id` |
-| **Transactions** | `GET /transactions` |
-| **Analytics** | `GET /analytics` |
-| **API Keys** | `POST/GET /apikeys`, `PATCH /apikeys/:id/revoke`, `DELETE /apikeys/:id` |
-| **Consumer Gateway** | `/v1/business`, `/v1/payments`, `/v1/payments/:id/status`, `/v1/payments/:id/reverse`, `/v1/webhooks/*` (API-key auth) |
-| **Admin** | `/admin/overview`, `/admin/businesses`, `/admin/transactions`, `/admin/subscriptions`, `/admin/apikeys`, `/admin/webhooks`, `/admin/plan-limits`, `/admin/audit-logs` |
+| Service | URL | Notes |
+|---|---|---|
+| Backend API | <http://localhost:8001> | SDK base URL; raw HTTP is `/api`, gateway is `/api/v1` |
+| Dashboard | <http://localhost:5173> | Proxies `/api` to the backend |
+| MongoDB | `localhost:27017` | Database `fluxpay` |
+| MailHog | <http://localhost:8025> | Local email inbox |
 
-## Consumer Gateway (SDKs)
+Health check:
 
-External businesses integrate directly through the shared `/api/v1` gateway (API-key auth), with official SDKs:
+```bash
+curl http://localhost:8001/health
+# {"status":"healthy",...}
+```
 
-- **Integration guide**: see [`docs/integration/README.md`](docs/integration/README.md) — auth, idempotency, reversals, webhooks with HMAC verification.
-- **JavaScript/TypeScript SDK** (`clients/fluxpay-js`): zero-dependency, Node >=18 and browsers; `initiatePayment`, status, reverse, webhook CRUD/test/replay/deliveries, `verifyWebhookSignature`.
-- **Python SDK** (`clients/fluxpay-py`): async httpx client plus a FastAPI `Webhook` verification dependency.
-- **Keep-alive** (`scripts/keepalive.py`): pings the `/health` endpoint every 8 minutes to prevent Render cold starts.
+Docker Compose loads `backend/.env` through `env_file`, then overrides the
+database URI, email host, CORS, and local callback-adjacent URLs. The backend
+source is mounted, so restarts pick up code edits:
 
-## Gateway Portal
+```bash
+docker compose restart backend
+docker compose logs -f backend
+docker compose down      # stop, keep data
+docker compose down -v   # stop and erase local data
+```
 
-The Gateway Portal is for businesses using FluxPay as a payment processor:
+### M-Pesa callback URL
 
-- **URL**: `/gateway`
-- **Signup**: `/gateway/signup`
-- **Login**: `/gateway/login`
+Daraja must reach your backend over public HTTPS. For local testing:
 
-Features:
-- Dynamic Till (QR code + Till display)
-- Payment Links
-- Transaction History with CSV export
-- Customer Management
-- API Keys for integration
-- Webhooks for real-time notifications
+```bash
+ngrok http 8001
+```
 
-## Known Limitations (Render Free Tier)
+Then set the printed URL in `backend/.env`:
 
-The live site runs on Render's free tier. This imposes several constraints:
+```env
+MPESA_CALLBACK_URL=https://your-ngrok-host.ngrok-free.dev/api/mpesa/callback
+```
 
-- **Cold starts**: Services spin down after 15 minutes of inactivity. The first request after idle takes 30-60 seconds to respond.
-- **M-Pesa callback timing**: If an M-Pesa callback arrives while the backend is sleeping, it will fail (502/503). Safaricom retries callbacks, but this can delay payment confirmation.
-- **No persistent cache**: M-Pesa auth tokens are cached in-memory and lost on cold start. A fresh token is fetched on the next request.
-- **Ephemeral filesystem**: Any uploaded files are lost on service restart. Not suitable for persistent file storage.
-- **Shared resources**: CPU and memory are limited. Under concurrent load, response times may degrade.
-- **No dedicated Redis**: In-memory caching only (aiocache). An upgrade to a paid plan enables Redis-backed caching for better performance.
+Recreate the backend so it reloads the value:
 
-**Workaround for M-Pesa callbacks**: Keep the backend warm with `scripts/keepalive.py` (every 8 minutes) or an external uptime service such as cronjob.org or UptimeRobot pinging every 10 minutes during business hours.
+```bash
+docker compose up -d --force-recreate backend
+```
 
-## Security Notes
+If you skip this, sandbox results go to the configured production URL and your
+local transaction will remain `PENDING`.
 
-- Signup enforces strong passwords (minimum 8 chars with uppercase, lowercase, number, and symbol)
-- JWT access tokens expire in 1 hour, refresh tokens in 7 days
-- Tokens are stored in httpOnly cookies for XSS protection
-- Password reset uses secure hashed tokens
+### Manual local run (optional)
+
+```bash
+# infrastructure only
+docker compose up -d mongo mailhog
+
+cd backend
+python -m venv venv
+source venv/bin/activate          # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env              # then edit it
+uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
+```
+
+In another terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+## Create a merchant key
+
+Use form-encoded signup, JSON login, and a Bearer token for key creation.
+The API secret is shown **once** — save it immediately.
+
+```bash
+BASE=http://localhost:8001   # or https://fluxpay-backend.onrender.com
+
+curl -X POST "$BASE/api/auth/signup" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "email=you@yourproject.com&password=YourPass123&businessName=Your Project&businessPhoneNumber=254712345678"
+
+TOKEN=$(curl -s -X POST "$BASE/api/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"you@yourproject.com","password":"YourPass123"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
+
+curl -X POST "$BASE/api/apikeys/" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"my-app"}'
+```
+
+Save the response fields:
+
+```env
+FLUXPAY_API_KEY=fpk_...        # X-API-Key
+FLUXPAY_API_SECRET=...         # X-API-Secret, shown only once
+FLUXPAY_BASE_URL=http://localhost:8001
+```
+
+Verify the key:
+
+```bash
+curl -s "$BASE/api/v1/business" \
+  -H "X-API-Key: $FLUXPAY_API_KEY" \
+  -H "X-API-Secret: $FLUXPAY_API_SECRET"
+```
+
+## Register a webhook
+
+The URL must be publicly reachable. The signing secret is shown **once**.
+
+```bash
+curl -s -X POST "$BASE/api/v1/webhooks" \
+  -H "X-API-Key: $FLUXPAY_API_KEY" \
+  -H "X-API-Secret: $FLUXPAY_API_SECRET" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "my-app",
+    "url": "https://your-app.example/webhooks/fluxpay",
+    "events": ["payment.success", "payment.failed"]
+  }'
+```
+
+Save the returned `secret` as `FLUXPAY_WEBHOOK_SECRET`. Test and inspect delivery:
+
+```bash
+curl -s -X POST "$BASE/api/v1/webhooks/WEBHOOK_ID/test" \
+  -H "X-API-Key: $FLUXPAY_API_KEY" -H "X-API-Secret: $FLUXPAY_API_SECRET"
+
+curl -s "$BASE/api/v1/webhooks/WEBHOOK_ID/deliveries?limit=10" \
+  -H "X-API-Key: $FLUXPAY_API_KEY" -H "X-API-Secret: $FLUXPAY_API_SECRET"
+```
+
+Verify the `X-Webhook-Signature` header against the **raw request body**, not a
+re-serialized JSON object. The SDKs provide `verifyWebhookSignature` /
+`verify_webhook_signature`.
+
+## Take a payment
+
+```bash
+curl -s -X POST "$BASE/api/v1/payments" \
+  -H "X-API-Key: $FLUXPAY_API_KEY" \
+  -H "X-API-Secret: $FLUXPAY_API_SECRET" \
+  -H "Content-Type: application/json" \
+  -H "X-Idempotency-Key: order-123-initiate" \
+  -d '{
+    "amount": 150,
+    "phoneNumber": "254708374149",
+    "reference": "EDU-ORD-123",
+    "description": "Term 1 fees"
+  }'
+```
+
+The response gives you a `checkoutRequestId`. The final result arrives at your
+webhook. You can also poll `GET /api/v1/payments/{id}/status`, and replay a
+webhook if your receiver was temporarily unavailable.
+
+Use one stable idempotency key per logical operation, for example
+`<your-prefix>-<order-id>-initiate`. Retries with the same key return the
+original response instead of sending another STK prompt.
+
+### Simulate a Daraja callback locally
+
+Useful when a sandbox phone does not receive a prompt. Replace the checkout ID
+with the one from your initiate response:
+
+```bash
+curl -s -X POST http://localhost:8001/api/mpesa/callback \
+  -H 'Content-Type: application/json' \
+  -d '{"Body":{"stkCallback":{
+    "CheckoutRequestID":"ws_CO_...",
+    "ResultCode":0,
+    "ResultDesc":"Success",
+    "CallbackMetadata":{"Item":[
+      {"Name":"MpesaReceiptNumber","Value":"LOCAL-REC-1"},
+      {"Name":"Amount","Value":150}
+    ]}
+  }}}'
+```
+
+FluxPay updates the transaction and sends `payment.success` to every active webhook.
+
+## Tests
+
+```bash
+cd backend
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+python -m pytest tests/ -q
+
+# Python SDK, including the FastAPI webhook dependency
+cd ../clients/fluxpay-py
+pip install -e '.[fastapi]'
+
+# JavaScript SDK
+cd ../clients/fluxpay-js
+npm install
+npx tsc -p tsconfig.json
+```
 
 ## Deployment
 
-### Render (Recommended)
+Push to `main` to trigger the configured Render auto-deploy. Set all secrets in
+the Render dashboard, not in the repository:
 
-1. Push code to GitHub
-2. Create a new Web Service on Render
-3. Connect your GitHub repository
-4. Set environment variables from your `.env` file
-5. Deploy!
+- `MONGODB_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`
+- Daraja credentials and `MPESA_CALLBACK_URL`
+- Email provider settings
+- Allowed frontend origins
 
-The backend will automatically use the Google OAuth credentials stored in Render's environment.
+The free tier sleeps after inactivity; the first request can take 30–60 seconds.
+`scripts/keepalive.py` pings `/health` every 8 minutes to reduce cold starts.
 
-## Project Structure
+## Project structure
 
 ```
 fluxpay/
-├── backend/           # FastAPI backend
-│   ├── app/
-│   │   ├── models/    # MongoDB models (Beanie)
-│   │   ├── routers/   # API endpoints
-│   │   ├── services/  # Business logic
-│   │   ├── utils/     # Helper functions
-│   │   └── middleware/# Middleware
-│   ├── tests/         # pytest suite (TestClient-driven)
-│   ├── Dockerfile
-│   ├── requirements.txt
-│   └── run.py
-├── frontend/          # React frontend
-│   ├── src/
-│   └── Dockerfile
+├── backend/            # FastAPI + Beanie/Motor
+│   ├── app/            # routers, services, models, notification channels
+│   ├── tests/          # pytest, HTTP-driven with TestClient
+│   └── requirements.txt
+├── frontend/           # React + Vite dashboard
 ├── clients/
-│   ├── fluxpay-js/    # TypeScript SDK (consumer gateway)
-│   └── fluxpay-py/    # Python SDK (consumer gateway)
-├── docs/integration/  # Consumer integration guide
-├── scripts/
-│   └── keepalive.py   # Render cold-start pinger
-├── docker-compose.yml
-└── README.md
+│   ├── fluxpay-js/     # zero-dependency TypeScript SDK
+│   └── fluxpay-py/     # async Python SDK + FastAPI webhook dependency
+├── docs/integration/   # integration guide, quickstart, examples, webhooks
+├── scripts/keepalive.py
+└── docker-compose.yml
 ```

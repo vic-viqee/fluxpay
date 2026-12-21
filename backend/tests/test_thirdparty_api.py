@@ -1,3 +1,4 @@
+import json
 import uuid
 from types import SimpleNamespace
 
@@ -298,8 +299,27 @@ def webhook_client(client, monkeypatch):
         await delivery.create()
         return delivery
 
+    async def fake_deliver_raw_webhook(webhook, event, payload_string):
+        deliveries_calls["count"] += 1
+        delivery = WebhookDelivery(
+            webhook_id=webhook.id,
+            owner_id=webhook.owner_id,
+            event=event,
+            payload=json.loads(payload_string),
+            payload_signature="test-signature",
+            success=True,
+            response_status=200,
+            response_body="{\"ok\": true}",
+            error=None,
+        )
+        await delivery.create()
+        return delivery
+
     monkeypatch.setattr(
         "app.routers.thirdparty.deliver_webhook", fake_deliver_webhook
+    )
+    monkeypatch.setattr(
+        "app.routers.thirdparty.deliver_raw_webhook", fake_deliver_raw_webhook
     )
 
     return SimpleNamespace(

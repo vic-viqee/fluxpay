@@ -3,6 +3,10 @@
 Python client + webhook verification for the [FluxPay gateway](../../docs/integration/README.md).
 Async (httpx), FastAPI-friendly.
 
+Guides: [Quickstart](../../docs/integration/quickstart.md) ·
+[Python examples](../../docs/integration/examples-python.md) ·
+[Webhooks reference](../../docs/integration/webhooks.md)
+
 ## Install
 
 From the repo, with your local backend/env in mind:

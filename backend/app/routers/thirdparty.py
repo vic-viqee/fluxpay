@@ -13,6 +13,8 @@ from app.services.webhook import (
     verify_api_key,
     find_api_key,
     deliver_webhook,
+    deliver_raw_webhook,
+    serialize_payload,
 )
 from app.utils.idempotency import check_idempotency, save_idempotency
 from app.utils.phone import is_valid_mpesa_phone, format_kenyan_phone
@@ -288,10 +290,10 @@ async def replay_webhook(
         if not delivery:
             raise HTTPException(status_code=400, detail="No prior deliveries to replay")
 
-    new_delivery = await deliver_webhook(
+    new_delivery = await deliver_raw_webhook(
         webhook,
         delivery.event,
-        delivery.payload,
+        serialize_payload(delivery.payload),
     )
 
     return StandardResponse(

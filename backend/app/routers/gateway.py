@@ -529,17 +529,17 @@ async def test_webhook(
         "data": {"message": "This is a test webhook from FluxPay"},
     }
 
-    from app.services.webhook import sign_payload
-    import json, httpx
+    from app.services.webhook import serialize_payload, sign_payload
+    import httpx
 
-    payload_string = json.dumps(payload)
+    payload_string = serialize_payload(payload)
     signature = sign_payload(payload_string, webhook.secret)
 
     try:
         async with httpx.AsyncClient() as client:
             response = await client.post(
                 webhook.url,
-                json=payload,
+                content=payload_string.encode("utf-8"),
                 headers={
                     "Content-Type": "application/json",
                     "X-Webhook-Signature": signature,

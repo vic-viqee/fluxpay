@@ -4,6 +4,19 @@ Connect any project to M-Pesa through FluxPay. One API key gives you STK push
 payments, idempotent initiation, reversals, and signed webhooks — no need to
 talk to Daraja directly.
 
+## Guides
+
+- **Quickstart (any stack)**: [quickstart.md](quickstart.md) — 10-minute path
+  from signup to a verified webhook.
+- **Frameworks — Node**: [examples-node.md](examples-node.md) — Express +
+  Next.js App Router walkthroughs.
+- **Frameworks — Python**: [examples-python.md](examples-python.md) — FastAPI +
+  `fluxpay-py` walkthrough.
+- **Webhooks reference**: [webhooks.md](webhooks.md) — payload shapes, delivery
+  semantics, replay, signature verification recipes.
+- This page: the full API walkthrough (bootstrap, payments, reversal,
+  webhooks, reconciliation).
+
 ## Base URLs
 
 | Environment | Base URL |
@@ -245,10 +258,13 @@ curl -X DELETE https://fluxpay-backend.onrender.com/api/v1/webhooks/<webhook_id>
 ### Delivery behavior
 
 - Each event delivers **once**, to every webhook matching the event.
-- A delivery is `success` only if the endpoint returned 2xx within 30 s.
+- Any **completed HTTP response** (2xx or not) is recorded in the delivery log
+  with its status code. Only **transport failures** (30 s timeout, connection
+  refused, DNS/TLS) count as failures here.
 - After **3 consecutive failures**, the webhook is auto-disabled (`isActive:
   false`) and stops receiving events. Re-enable by deleting and re-creating it,
   or ping a successful test first.
+- Full semantics: [webhooks.md](webhooks.md#delivery-behavior).
 - Never treat the disabled state as silent data loss — every attempt is stored
   in the delivery log and can be replayed with `/replay`.
 

@@ -1,6 +1,6 @@
 services:
   mongo:
-    image: mongo:5.0
+    image: mongo:7
     container_name: fluxpay-mongo
     ports:
       - "27017:27017"
@@ -8,17 +8,17 @@ services:
       - mongo-data:/data/db
     restart: unless-stopped
     healthcheck:
-      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand('ping').ok"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
 
   mailhog:
     image: mailhog/mailhog:latest
     container_name: fluxpay-mailhog
     ports:
-      - "1025:1025"  # SMTP server
-      - "8025:8025"  # Web UI
+      - "1025:1025" # SMTP
+      - "8025:8025" # Web UI
     restart: unless-stopped
 
   backend:
@@ -26,24 +26,27 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     container_name: fluxpay-backend
+    # Publish on 8001 so port 8000 stays free for other local apps.
     ports:
-      - "8000:8000"
+      - "8001:8000"
+    # Local secrets stay out of the image; environment overrides below win.
+    env_file:
+      - path: ./backend/.env
+        required: false
     environment:
-      - NODE_ENV=development
-      - MONGODB_URI=mongodb://mongo:27017/fluxpay
-      - PORT=8000
-      - JWT_SECRET=${JWT_SECRET:-your_dev_jwt_secret}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-your_dev_refresh_secret}
-      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}
-      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY}
-      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET}
-      - ALLOWED_ORIGINS=http://localhost:5173,http://localhost:8000
-      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
-      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
-      - GOOGLE_REDIRECT_URI=http://localhost:8000/api/auth/google/callback
+      NODE_ENV: development
+      PORT: 8000
+      MONGODB_URI: mongodb://mongo:27017/fluxpay
+      EMAIL_HOST: mailhog
+      EMAIL_PORT: 1025
+      ALLOWED_ORIGINS: http://localhost:5173,http://localhost:3000,http://localhost:8000
+      BACKEND_URL: http://localhost:8001
+      GOOGLE_REDIRECT_URI: http://localhost:8001/api/auth/google/callback
     depends_on:
       mongo:
         condition: service_healthy
+      mailhog:
+        condition: service_started
     volumes:
       - ./backend/app:/app/app
       - uploads-data:/app/uploads
@@ -53,6 +56,8 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
     container_name: fluxpay-frontend
     ports:
       - "5173:80"

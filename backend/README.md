@@ -167,7 +167,7 @@ Official SDKs wrapping this surface live in `clients/fluxpay-js` and `clients/fl
 1. **Clone the repository** (assuming you already have it)
 2. **Navigate to the backend**:
    ```bash
-   cd /home/viqee/Documents/projects/fluxpay/backend
+   cd fluxpay/backend
    ```
 3. **Create and activate virtual environment**:
    ```bash

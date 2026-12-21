@@ -72,3 +72,10 @@ __pycache__/
 *.swp
 *.bak
 *.swo
+
+# Local files that must never be committed
+.claude/
+*.db
+*.pid
+*.backup
+frontend/.env

@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
@@ -83,7 +84,7 @@ async def health():
             content={"status": "unhealthy", "detail": "Database not initialized"},
         )
     try:
-        await client.admin.command("ping", timeoutMS=3000)
+        await asyncio.wait_for(client.admin.command("ping"), timeout=3.0)
     except Exception as e:
         return JSONResponse(
             status_code=503,

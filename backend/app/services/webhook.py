@@ -35,9 +35,13 @@ async def find_api_key(key: str) -> dict | None:
     return {"api_key": api_key, "owner_id": api_key.owner_id}
 
 
+def serialize_payload(payload: dict[str, Any]) -> str:
+    """Serialize an envelope once so the bytes we sign are exactly the bytes we send."""
+    return json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+
+
 async def _send_webhook(
     webhook: Webhook,
-    payload: dict[str, Any],
     payload_string: str,
     event: str,
 ) -> dict[str, Any]:
@@ -53,7 +57,7 @@ async def _send_webhook(
         async with httpx.AsyncClient() as client:
             response = await client.post(
                 webhook.url,
-                json=payload,
+                content=payload_string.encode("utf-8"),
                 headers={
                     "Content-Type": "application/json",
                     "X-Webhook-Signature": signature,
@@ -74,6 +78,7 @@ async def _record_delivery(
     webhook: Webhook,
     event: str,
     payload: dict[str, Any],
+    payload_string: str,
     result: dict[str, Any],
 ) -> WebhookDelivery:
     delivery = WebhookDelivery(
@@ -81,7 +86,7 @@ async def _record_delivery(
         owner_id=webhook.owner_id,
         event=event,
         payload=payload,
-        payload_signature=sign_payload(json.dumps(payload), webhook.secret),
+        payload_signature=sign_payload(payload_string, webhook.secret),
         success=result["success"],
         response_status=result.get("status_code"),
         response_body=result.get("response_body"),
@@ -91,18 +96,12 @@ async def _record_delivery(
     return delivery
 
 
-async def deliver_webhook(
+async def _update_webhook_state(
     webhook: Webhook,
     event: str,
-    data: dict[str, Any],
-) -> WebhookDelivery:
-    """Deliver one event to one webhook, record the delivery, update failure state."""
+    result: dict[str, Any],
+) -> None:
     import datetime
-
-    payload = build_webhook_payload(event, data)
-    payload_string = json.dumps(payload)
-    result = await _send_webhook(webhook, payload, payload_string, event)
-    delivery = await _record_delivery(webhook, event, payload, result)
 
     if result["success"]:
         webhook.last_triggered_at = datetime.datetime.now(datetime.timezone.utc)
@@ -118,7 +117,29 @@ async def deliver_webhook(
             await webhook.save()
             logger.warning(f"Webhook {webhook.url} disabled after 3 consecutive failures")
 
+
+async def deliver_raw_webhook(
+    webhook: Webhook,
+    event: str,
+    payload_string: str,
+) -> WebhookDelivery:
+    """Deliver an already-serialized envelope (used for replays)."""
+    result = await _send_webhook(webhook, payload_string, event)
+    delivery = await _record_delivery(
+        webhook, event, json.loads(payload_string), payload_string, result
+    )
+    await _update_webhook_state(webhook, event, result)
     return delivery
+
+
+async def deliver_webhook(
+    webhook: Webhook,
+    event: str,
+    data: dict[str, Any],
+) -> WebhookDelivery:
+    """Deliver one event to one webhook, record the delivery, update failure state."""
+    payload = build_webhook_payload(event, data)
+    return await deliver_raw_webhook(webhook, event, serialize_payload(payload))
 
 
 async def forward_webhook(owner_id: Any, event: str, data: dict[str, Any]):

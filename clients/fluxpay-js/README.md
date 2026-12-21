@@ -4,6 +4,10 @@ TypeScript / JavaScript client for the [FluxPay gateway](../../docs/integration/
 Zero runtime dependencies (uses global `fetch` + Web Crypto, so it runs in
 Node >= 18 and browsers).
 
+Guides: [Quickstart](../../docs/integration/quickstart.md) ·
+[Node examples](../../docs/integration/examples-node.md) ·
+[Webhooks reference](../../docs/integration/webhooks.md)
+
 ## Install
 
 From the repo:
