@@ -300,7 +300,7 @@ curl -s -X POST "$BASE/api/v1/payments" \
 ```
 
 The response gives you a `checkoutRequestId`. The final result arrives at your
-webhook. You can also poll `GET /api/v1/payments/{id}/status`.
+webhook. You can also poll `GET /api/v1/payments/{checkoutRequestId}`.
 
 Use one stable idempotency key per logical operation, for example
 `<your-prefix>-<order-id>-initiate`. Retries with the same key return the
