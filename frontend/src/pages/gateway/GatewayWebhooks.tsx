@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Send, Eye, EyeOff, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Plus, Trash2, Send, Eye, EyeOff, ToggleLeft, ToggleRight, RefreshCw, Copy, Check } from 'lucide-react';
 import api from '../../services/api';
 
 interface Webhook {
@@ -22,6 +22,9 @@ const GatewayWebhooks: React.FC = () => {
   const [testResult, setTestResult] = useState<{ success: boolean; message: string; webhookId: string } | null>(null);
   const [revealedSecrets, setRevealedSecrets] = useState<Set<string>>(new Set());
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [rotatingId, setRotatingId] = useState<string | null>(null);
+  const [rotatedSecret, setRotatedSecret] = useState<{ secret: string; webhookId: string } | null>(null);
+  const [copiedSecret, setCopiedSecret] = useState(false);
 
   const [formData, setFormData] = useState({
     url: '',
@@ -105,6 +108,45 @@ const GatewayWebhooks: React.FC = () => {
     }
   };
 
+  const rotateSecret = async (webhook: Webhook) => {
+    if (!confirm('Rotate this webhook secret? Update your app with the new secret.')) return;
+
+    setTestResult(null);
+    setRotatedSecret(null);
+    setCopiedSecret(false);
+    setRotatingId(webhook._id);
+
+    try {
+      const response = await api.post(`/gateway/webhooks/${webhook._id}/rotate-secret`);
+      const secret = response.data?.data?.secret || response.data?.secret;
+      if (!secret) throw new Error('No secret was returned');
+
+      setRotatedSecret({ secret, webhookId: webhook._id });
+      await fetchWebhooks();
+      setTimeout(() => setRotatedSecret(null), 15000);
+    } catch (err: unknown) {
+      const axiosError = err as {
+        response?: { data?: { message?: string } };
+        message?: string;
+      };
+      setTestResult({
+        success: false,
+        message: axiosError.response?.data?.message || axiosError.message || 'Failed to rotate secret',
+        webhookId: webhook._id,
+      });
+      setTimeout(() => setTestResult(null), 5000);
+    } finally {
+      setRotatingId(null);
+    }
+  };
+
+  const copySecret = async (secret: string) => {
+    if (!secret) return;
+    await navigator.clipboard.writeText(secret);
+    setCopiedSecret(true);
+    setTimeout(() => setCopiedSecret(false), 2000);
+  };
+
   const toggleSecret = (id: string) => {
     setRevealedSecrets((prev) => {
       const next = new Set(prev);
@@ -142,6 +184,25 @@ const GatewayWebhooks: React.FC = () => {
           <p className={testResult.success ? 'text-green-700' : 'text-red-700'}>
             {testResult.message}
           </p>
+        </div>
+      )}
+
+      {rotatedSecret && (
+        <div className="p-4 rounded-xl bg-yellow-50 border border-yellow-200">
+          <p className="text-sm font-medium text-yellow-800 mb-2">
+            New secret for {webhooks.find((w) => w._id === rotatedSecret.webhookId)?.name || 'this webhook'}.
+            Update your app now.
+          </p>
+          <div className="flex items-center justify-between gap-2 bg-white rounded-lg p-3">
+            <code className="text-sm break-all">{rotatedSecret.secret}</code>
+            <button
+              onClick={() => copySecret(rotatedSecret.secret)}
+              className="p-2 hover:bg-gray-100 rounded-lg shrink-0"
+              title="Copy new secret"
+            >
+              {copiedSecret ? <Check size={16} /> : <Copy size={16} />}
+            </button>
+          </div>
         </div>
       )}
 
@@ -237,6 +298,14 @@ const GatewayWebhooks: React.FC = () => {
                     </td>
                     <td className="p-4">
                       <div className="flex gap-2">
+                        <button
+                          onClick={() => rotateSecret(webhook)}
+                          disabled={rotatingId === webhook._id || savingId === webhook._id}
+                          className="p-2 hover:bg-gray-100 rounded-lg disabled:opacity-50"
+                          title={rotatingId === webhook._id ? 'Rotating…' : 'Rotate secret'}
+                        >
+                          <RefreshCw size={16} className={rotatingId === webhook._id ? 'animate-spin' : ''} />
+                        </button>
                         <button
                           onClick={() => testWebhook(webhook)}
                           disabled={savingId === webhook._id}

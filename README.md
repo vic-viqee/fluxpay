@@ -21,6 +21,53 @@ If you already have an app and only want to accept payments, start here:
 
 Never put your API secret or webhook secret in browser code. Keep them on your server.
 
+## Set up credentials in the dashboard
+
+You do not need a terminal to create a merchant account, API key, or webhook.
+
+Use the hosted dashboard at <https://fluxpay-frontend.onrender.com>, or your local
+dashboard at <http://localhost:5173> after starting FluxPay locally.
+
+1. **Create an account**
+   - Open `/gateway/signup`.
+   - Use the hosted URL above, or `http://localhost:5173/gateway/signup` locally.
+
+2. **Create an API key**
+   - Open `/gateway/api-keys` → **Create Key**.
+   - Copy both the **API key** and **API secret** when they are shown. The secret
+     is shown only once.
+   - Store them on your server:
+
+     ```env
+     FLUXPAY_API_KEY=fpk_...
+     FLUXPAY_API_SECRET=...
+     FLUXPAY_BASE_URL=https://fluxpay-backend.onrender.com
+     ```
+
+     For local development, use `FLUXPAY_BASE_URL=http://localhost:8001`.
+
+3. **Register a webhook**
+   - Open `/gateway/webhooks` → **Add Webhook**.
+   - Use a public HTTPS URL, for example `https://your-app.example/webhooks/fluxpay`.
+   - Select `payment.success` and `payment.failed`.
+   - Use the eye icon to reveal and copy the webhook signing secret.
+   - Use **Send Test** to ping your endpoint, and the status toggle to enable or
+     disable delivery.
+
+4. **Store the webhook secret on your server**
+
+   ```env
+   FLUXPAY_WEBHOOK_SECRET=...
+   ```
+
+   Verify the `X-Webhook-Signature` header against the **raw request body**, not
+   a re-serialized JSON object. The SDKs provide `verifyWebhookSignature` /
+   `verify_webhook_signature`.
+
+The dashboard also shows transactions, customers, receipts, payment links, and
+dynamic till activity under `/gateway`. Webhook delivery history and replay are
+currently API-only; see [Register a webhook with the API](#register-a-webhook-with-the-api).
+
 ## What FluxPay provides
 
 - **Consumer gateway** (`/api/v1`) — API-key authenticated STK Push, status,
@@ -30,15 +77,21 @@ Never put your API secret or webhook secret in browser code. Keep them on your s
 - **Idempotency** — `X-Idempotency-Key` prevents duplicate charges on retries
 - **Subscriptions** — service plans, recurring billing, grace period, dunning reminders
 - **Customer portal** — separate customer login for invoices and subscriptions
-- **Gateway portal** (`/gateway`) — payment links, dynamic till, transactions, API keys
+- **Gateway portal** (`/gateway`) — payment links, dynamic till, transactions, API keys, webhooks
 
 ## Run locally
 
 ### Prerequisites
 
-- Docker and Docker Compose (recommended)
-- Or Python 3.12+ and Node.js 18+
-- A [Safaricom Daraja](https://developer.safaricom.co.ke/) account for real sandbox STK Push
+Choose one path:
+
+- **Docker path (recommended)**: Docker and Docker Compose
+- **No-Docker path**: Python 3.12+, Node.js 20+, MongoDB 7+ running locally or
+  in MongoDB Atlas, and optional SMTP credentials for email
+
+A [Safaricom Daraja](https://developer.safaricom.co.ke/) account is needed for
+real sandbox STK Push. Endpoint-only testing can use the simulated callback
+below without Daraja credentials.
 
 ### Docker quick start
 
@@ -67,7 +120,7 @@ Services:
 | Service | URL | Notes |
 |---|---|---|
 | Backend API | <http://localhost:8001> | SDK base URL; raw HTTP is `/api`, gateway is `/api/v1` |
-| Dashboard | <http://localhost:5173> | Proxies `/api` to the backend |
+| Dashboard | <http://localhost:5173> | Nginx proxies `/api` to the backend container |
 | MongoDB | `localhost:27017` | Database `fluxpay` |
 | MailHog | <http://localhost:8025> | Local email inbox |
 
@@ -112,36 +165,73 @@ docker compose up -d --force-recreate backend
 If you skip this, sandbox results go to the configured production URL and your
 local transaction will remain `PENDING`.
 
-### Manual local run (optional)
+### No-Docker local run
 
-```bash
-# infrastructure only
-docker compose up -d mongo mailhog
+Use this if Docker is not available.
 
-cd backend
-python -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env              # then edit it
-uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
-```
+1. **Start MongoDB**
 
-In another terminal:
+   - macOS with Homebrew: `brew services start mongodb-community`
+   - Ubuntu/Debian with systemd: `sudo systemctl start mongod`
+   - Windows with MongoDB installed as a service: `net start MongoDB`
+   - Or create a free MongoDB Atlas cluster and use its connection string
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+2. **Backend**
 
-## Create a merchant key
+   ```bash
+   cd fluxpay/backend
+   python -m venv venv
+   source venv/bin/activate          # Windows: venv\Scripts\activate
+   pip install -r requirements.txt
+   cp .env.example .env
+   ```
 
-Use form-encoded signup, JSON login, and a Bearer token for key creation.
-The API secret is shown **once** — save it immediately.
+   Edit `backend/.env`. For a local MongoDB install, the defaults are usually
+   enough. Set `JWT_SECRET`, `JWT_REFRESH_SECRET`, and your Daraja values. Email
+   is optional for payment testing; configure SMTP only if you want notifications.
+
+   ```bash
+   uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
+   ```
+
+3. **Frontend, in a second terminal**
+
+   ```bash
+   cd fluxpay/frontend
+   npm install
+   cp .env.example .env
+   npm run dev
+   ```
+
+   `frontend/.env.example` sets:
+
+   ```env
+   VITE_API_URL=http://localhost:8001/api
+   ```
+
+4. **Open the local dashboard**
+
+   - Dashboard: <http://localhost:5173/gateway/signup>
+   - Health: <http://localhost:8001/health>
+   - API docs: <http://localhost:8001/docs>
+
+The root `.env.example` is only a pointer; the real local config files are
+`backend/.env` and `frontend/.env`.
+
+## Use the API or SDK
+
+Use these paths for automation, tests, and server-side integrations. The
+dashboard steps above are the simpler equivalent for manual setup.
+
+Set a base URL first:
 
 ```bash
 BASE=http://localhost:8001   # or https://fluxpay-backend.onrender.com
+```
 
+### Create an API key with the API
+
+```bash
 curl -X POST "$BASE/api/auth/signup" \
   -H "Content-Type: application/x-www-form-urlencoded" \
   -d "email=you@yourproject.com&password=YourPass123&businessName=Your Project&businessPhoneNumber=254712345678"
@@ -156,13 +246,7 @@ curl -X POST "$BASE/api/apikeys/" \
   -d '{"name":"my-app"}'
 ```
 
-Save the response fields:
-
-```env
-FLUXPAY_API_KEY=fpk_...        # X-API-Key
-FLUXPAY_API_SECRET=...         # X-API-Secret, shown only once
-FLUXPAY_BASE_URL=http://localhost:8001
-```
+The API secret is shown **once**. Save it as `FLUXPAY_API_SECRET`.
 
 Verify the key:
 
@@ -172,9 +256,7 @@ curl -s "$BASE/api/v1/business" \
   -H "X-API-Secret: $FLUXPAY_API_SECRET"
 ```
 
-## Register a webhook
-
-The URL must be publicly reachable. The signing secret is shown **once**.
+### Register a webhook with the API
 
 ```bash
 curl -s -X POST "$BASE/api/v1/webhooks" \
@@ -196,13 +278,12 @@ curl -s -X POST "$BASE/api/v1/webhooks/WEBHOOK_ID/test" \
 
 curl -s "$BASE/api/v1/webhooks/WEBHOOK_ID/deliveries?limit=10" \
   -H "X-API-Key: $FLUXPAY_API_KEY" -H "X-API-Secret: $FLUXPAY_API_SECRET"
+
+curl -s -X POST "$BASE/api/v1/webhooks/WEBHOOK_ID/replay" \
+  -H "X-API-Key: $FLUXPAY_API_KEY" -H "X-API-Secret: $FLUXPAY_API_SECRET"
 ```
 
-Verify the `X-Webhook-Signature` header against the **raw request body**, not a
-re-serialized JSON object. The SDKs provide `verifyWebhookSignature` /
-`verify_webhook_signature`.
-
-## Take a payment
+### Take a payment
 
 ```bash
 curl -s -X POST "$BASE/api/v1/payments" \
@@ -219,8 +300,7 @@ curl -s -X POST "$BASE/api/v1/payments" \
 ```
 
 The response gives you a `checkoutRequestId`. The final result arrives at your
-webhook. You can also poll `GET /api/v1/payments/{id}/status`, and replay a
-webhook if your receiver was temporarily unavailable.
+webhook. You can also poll `GET /api/v1/payments/{id}/status`.
 
 Use one stable idempotency key per logical operation, for example
 `<your-prefix>-<order-id>-initiate`. Retries with the same key return the
@@ -288,6 +368,7 @@ fluxpay/
 │   ├── tests/          # pytest, HTTP-driven with TestClient
 │   └── requirements.txt
 ├── frontend/           # React + Vite dashboard
+│   └── .env.example    # VITE_API_URL for a no-Docker local run
 ├── clients/
 │   ├── fluxpay-js/     # zero-dependency TypeScript SDK
 │   └── fluxpay-py/     # async Python SDK + FastAPI webhook dependency

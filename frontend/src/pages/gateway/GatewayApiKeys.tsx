@@ -60,6 +60,7 @@ const GatewayApiKeys: React.FC = () => {
   };
 
   const copyKey = (key: string, id: string) => {
+    if (!key) return;
     navigator.clipboard.writeText(key);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
@@ -89,20 +90,34 @@ const GatewayApiKeys: React.FC = () => {
             <h3 className="font-semibold text-yellow-800">API Key Created!</h3>
           </div>
           <p className="text-sm text-yellow-700 mb-4">
-            Copy and save this API key now. You won't be able to see it again.
+            Copy both values now. The secret cannot be retrieved later.
           </p>
-          <div className="bg-white rounded-lg p-4 mb-4">
-            <div className="flex items-center justify-between">
-              <code className="text-sm break-all">{newKey.key}</code>
+          <div className="bg-white rounded-lg p-4 mb-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-gray-500 uppercase">API Key</p>
+                <code className="text-sm break-all">{newKey.key}</code>
+              </div>
               <button
-                onClick={() => copyKey(newKey.key, 'new')}
-                className="p-2 hover:bg-gray-100 rounded-lg ml-2"
+                onClick={() => copyKey(newKey.key, 'new-key')}
+                className="p-2 hover:bg-gray-100 rounded-lg shrink-0"
+                title="Copy API key"
               >
-                {copiedId === 'new' ? <Check size={16} /> : <Copy size={16} />}
+                {copiedId === 'new-key' ? <Check size={16} /> : <Copy size={16} />}
               </button>
             </div>
-            <div className="mt-2 text-sm text-gray-500">
-              Secret: <code>{newKey.secret?.replace(/./g, '*')}</code>
+            <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-3">
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-gray-500 uppercase">API Secret</p>
+                <code className="text-sm break-all">{newKey.secret}</code>
+              </div>
+              <button
+                onClick={() => copyKey(newKey.secret, 'new-secret')}
+                className="p-2 hover:bg-gray-100 rounded-lg shrink-0"
+                title="Copy API secret"
+              >
+                {copiedId === 'new-secret' ? <Check size={16} /> : <Copy size={16} />}
+              </button>
             </div>
           </div>
           <button

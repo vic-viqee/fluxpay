@@ -157,66 +157,91 @@ Official SDKs wrapping this surface live in `clients/fluxpay-js` and `clients/fl
 ### Prerequisites
 
 - Python 3.12+
-- MongoDB instance (v4.4+)
-- M-Pesa Daraja credentials (for sandbox or production)
-- Email service credentials (SMTP)
+- MongoDB 7+ running locally or in MongoDB Atlas
+- M-Pesa Daraja credentials for real STK Push (optional for simulated callbacks)
+- SMTP credentials for email notifications (optional for payment testing)
 - Optional: Cloudinary credentials for file uploads
 
-### Local Development
+### Local development without Docker
 
-1. **Clone the repository** (assuming you already have it)
-2. **Navigate to the backend**:
+1. **Clone the repository**:
    ```bash
+   git clone https://github.com/vic-viqee/fluxpay.git
    cd fluxpay/backend
    ```
-3. **Create and activate virtual environment**:
+
+2. **Create and activate a virtual environment**:
    ```bash
    python -m venv venv
-   source venv/bin/activate  # Linux/Mac
-   # venv\Scripts\activate     # Windows
+   source venv/bin/activate  # Windows: venv\Scripts\activate
    ```
-4. **Install dependencies**:
+
+3. **Install dependencies**:
    ```bash
    pip install -r requirements.txt
    ```
-5. **Configure environment**:
+
+4. **Configure the backend**:
    ```bash
    cp .env.example .env
-   # Edit .env with your configuration
-   ```
-6. **Start MongoDB** (if not already running):
-   ```bash
-   # Using Docker (recommended):
-   docker run -d -p 27017:27017 --name mongodb mongo:5.0
-   ```
-7. **Run the application**:
-   ```bash
-   python run.py
-   ```
-   Or for development with auto-reload:
-   ```bash
-   uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+   # Edit .env: MONGODB_URI, JWT_SECRET, JWT_REFRESH_SECRET, MPESA_*, EMAIL_*
    ```
 
-### Docker Deployment
+5. **Start MongoDB** if it is not already running:
+   ```bash
+   # macOS with Homebrew
+   brew services start mongodb-community
 
-The backend is ready for Docker deployment:
+   # Ubuntu/Debian with systemd
+   sudo systemctl start mongod
+
+   # Windows with MongoDB installed as a service
+   net start MongoDB
+   ```
+
+6. **Run the backend**:
+   ```bash
+   uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
+   ```
+
+7. **Run the frontend** in a second terminal, from the repository root:
+   ```bash
+   cd frontend
+   npm install
+   cp .env.example .env
+   npm run dev
+   ```
+
+   `frontend/.env.example` sets `VITE_API_URL=http://localhost:8001/api`, so the
+   dashboard talks to this backend.
+
+### Docker Compose
+
+From the repository root, Compose starts MongoDB, MailHog, the backend on
+`localhost:8001`, and the dashboard on `localhost:5173`:
+
 ```bash
-docker-compose up -d backend-python
+cp backend/.env.example backend/.env
+docker compose up -d --build
+docker compose logs -f backend
+docker compose down      # stop, keep MongoDB data
+docker compose down -v   # stop and erase local data
 ```
 
 ### Testing
 
-Run the test suite:
+Run the test suite from `backend/`:
+
 ```bash
-pytest
+venv/bin/python -m pytest tests/ -q
 ```
 
 ### API Documentation
 
 Once running, visit:
-- Swagger UI: http://localhost:8000/docs
-- ReDoc: http://localhost:8000/redoc
+
+- Swagger UI: <http://localhost:8001/docs>
+- ReDoc: <http://localhost:8001/redoc>
 
 ## Environment Variables
 
@@ -230,15 +255,6 @@ See `.env.example` for all required configuration. Key sections include:
 - **M-Pesa**: Daraja API credentials and endpoints
 - **Cloudinary**: Optional file upload service
 - **URLs**: Backend and frontend URLs for links
-
-## Migration Strategy
-
-Since both backends can connect to the same MongoDB database:
-1. Run both backends simultaneously during transition
-2. Point frontend to either backend via `VITE_API_URL` environment variable
-3. Validate functionality and performance
-4. Switch traffic completely to Python backend
-5. Eventually retire the Node.js backend
 
 ## Performance Benefits
 

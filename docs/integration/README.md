@@ -22,7 +22,7 @@ talk to Daraja directly.
 | Environment | Base URL |
 |-------------|----------|
 | Sandbox (deployed) | `https://fluxpay-backend.onrender.com/api/v1` |
-| Local | `http://localhost:8000/api/v1` |
+| Local | `http://localhost:8001/api/v1` |
 
 > **Render free tier cold start**: the deployed instance sleeps after ~15 min of
 > inactivity. First request may take 30-60 s while it wakes up. Ship the

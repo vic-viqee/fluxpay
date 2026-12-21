@@ -18,7 +18,7 @@ Full per-framework walkthroughs:
 - An HTTP client. Keys are used server-side only — never ship them to a browser.
 
 Base URL for sandbox: `https://fluxpay-backend.onrender.com/api/v1`
-(Local dev: `http://localhost:8000/api/v1`; see the
+(Local dev: `http://localhost:8001/api/v1`; see the
 [keep-alive note](README.md#base-urls) — first request can take 30-60 s on Render free tier).
 
 ## 1. Bootstrap: merchant + API key (once)
