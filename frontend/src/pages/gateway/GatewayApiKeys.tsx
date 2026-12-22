@@ -9,6 +9,7 @@ const GatewayApiKeys: React.FC = () => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [newKey, setNewKey] = useState<any>(null);
   const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchApiKeys();
@@ -16,11 +17,14 @@ const GatewayApiKeys: React.FC = () => {
 
   const fetchApiKeys = async () => {
     setLoading(true);
+    setError(null);
     try {
       const data = await getApiKeys();
-      setApiKeys(data.data || []);
-    } catch (err) {
+      const items = Array.isArray(data) ? data : (data?.data ?? []);
+      setApiKeys(items);
+    } catch (err: any) {
       console.error('Failed to fetch API keys:', err);
+      setError(err?.response?.data?.message || err?.message || 'Failed to fetch API keys.');
     } finally {
       setLoading(false);
     }
@@ -28,14 +32,17 @@ const GatewayApiKeys: React.FC = () => {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     try {
-      const data = await createApiKey({ name });
-      setNewKey(data.data);
-      setShowModal(true);
+      const data = await createApiKey({ name: name.trim() || `API Key ${new Date().toLocaleDateString()}` });
+      const created = data?.data ?? data;
+      setNewKey(created);
+      setShowModal(false);
       setName('');
       fetchApiKeys();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to create API key:', err);
+      setError(err?.response?.data?.message || err?.message || 'Failed to create API key.');
     }
   };
 
@@ -74,13 +81,19 @@ const GatewayApiKeys: React.FC = () => {
           <p className="text-gray-500">Manage API keys for e-commerce integration</p>
         </div>
         <button
-          onClick={() => setShowModal(true)}
+          onClick={() => { setError(null); setShowModal(true); }}
           className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
         >
           <Plus size={18} />
           Create Key
         </button>
       </div>
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">
+          {error}
+        </div>
+      )}
 
       {/* New Key Modal */}
       {newKey && (
@@ -211,20 +224,23 @@ const GatewayApiKeys: React.FC = () => {
             <h2 className="text-xl font-bold text-gray-800 mb-6">Create API Key</h2>
             <form onSubmit={handleCreate} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Name <span className="text-gray-400 font-normal">(optional)</span></label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g., My E-commerce Site"
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                  required
                 />
+                <p className="mt-2 text-xs text-gray-500">Leave blank to use a default name.</p>
               </div>
+              {error && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">{error}</div>
+              )}
               <div className="flex gap-3 pt-4">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={() => { setShowModal(false); setName(''); setError(null); }}
                   className="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
                 >
                   Cancel
