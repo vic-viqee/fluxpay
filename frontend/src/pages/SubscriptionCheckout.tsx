@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { initiatePricingStkPushPayment } from '../services/api';
+import { initiatePricingStkPushPayment, getErrorMessage } from '../services/api';
 
 const SubscriptionCheckout: React.FC = () => {
   const location = useLocation();
@@ -55,7 +55,7 @@ const SubscriptionCheckout: React.FC = () => {
       setPhoneNumber('');
     } catch (error: any) {
       console.error('STK Push initiation failed:', error);
-      setMessage({ text: error.response?.data?.message || 'Failed to initiate STK Push. Please try again.', type: 'error' });
+      setMessage({ text: getErrorMessage(error, 'Failed to initiate STK Push. Please try again.'), type: 'error' });
     } finally {
       setIsLoading(false);
     }

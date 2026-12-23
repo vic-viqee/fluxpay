@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import api from '../services/api';
+import { getErrorMessage } from '../services/api';
+
 
 const ForgotPassword: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -13,7 +15,7 @@ const ForgotPassword: React.FC = () => {
       setMessage('If an account with that email exists, a password reset link has been sent.');
       setError('');
     } catch (err: any) {
-      setError(err.response?.data?.message || 'An error occurred. Please try again.');
+      setError(getErrorMessage(err, 'An error occurred. Please try again.'));
       setMessage('');
     }
   };

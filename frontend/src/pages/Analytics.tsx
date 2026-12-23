@@ -8,6 +8,8 @@ import {
   ArrowUpRight, ArrowDownRight, AlertCircle 
 } from 'lucide-react';
 import api from '../services/api';
+import { getErrorMessage } from '../services/api';
+
 
 const COLORS = ['#0066FF', '#00C2A8', '#FF6B35', '#EF4444', '#F59E0B'];
 
@@ -22,7 +24,7 @@ const Analytics: React.FC = () => {
         const response = await api.get('/analytics');
         setAnalyticsData(response.data);
       } catch (err: any) {
-        setError(err.response?.data?.message || 'Failed to fetch analytics data.');
+        setError(getErrorMessage(err, 'Failed to fetch analytics data.'));
       } finally {
         setLoading(false);
       }

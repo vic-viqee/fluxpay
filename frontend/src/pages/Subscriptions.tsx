@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
+import { getErrorMessage } from '../services/api';
+
 import { SubscriptionsTable } from '../components/SubscriptionsTable';
 import { AddSubscriptionModal } from '../components/AddSubscriptionModal';
 import { ReactivateSubscriptionModal } from '../components/ReactivateSubscriptionModal';
@@ -38,7 +40,7 @@ const Subscriptions: React.FC = () => {
         : response.data?.data || [];
       setSubscriptions(subscriptionsData);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to fetch subscriptions.');
+      setError(getErrorMessage(err, 'Failed to fetch subscriptions.'));
     } finally {
       setLoading(false);
     }
@@ -59,7 +61,7 @@ const Subscriptions: React.FC = () => {
       setSubscriptionToReactivate(null);
       fetchSubscriptions();
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to reactivate subscription.');
+      setError(getErrorMessage(err, 'Failed to reactivate subscription.'));
     }
   };
 

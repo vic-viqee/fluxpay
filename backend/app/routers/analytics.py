@@ -14,6 +14,15 @@ from app.utils.logger import logger
 router = APIRouter()
 
 
+def _as_utc(value):
+    """Normalize datetimes loaded from MongoDB (usually naive) to UTC."""
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
 @router.get("/", response_model=StandardResponse)
 async def get_analytics(
     current_user: User = Depends(get_current_user),
@@ -38,12 +47,12 @@ async def get_analytics(
     recent_revenue = sum(
         tx.amount_kes
         for tx in successful_transactions
-        if tx.transaction_date >= thirty_days_ago
+        if _as_utc(tx.transaction_date) >= thirty_days_ago
     )
     previous_revenue = sum(
         tx.amount_kes
         for tx in successful_transactions
-        if sixty_days_ago <= tx.transaction_date < thirty_days_ago
+        if sixty_days_ago <= _as_utc(tx.transaction_date) < thirty_days_ago
     )
     revenue_trend = (
         ((recent_revenue - previous_revenue) / previous_revenue) * 100
@@ -52,13 +61,13 @@ async def get_analytics(
     )
 
     recent_subscriptions = len(
-        [sub for sub in subscriptions if sub.created_at >= thirty_days_ago]
+        [sub for sub in subscriptions if _as_utc(sub.created_at) >= thirty_days_ago]
     )
     previous_subscriptions = len(
         [
             sub
             for sub in subscriptions
-            if sixty_days_ago <= sub.created_at < thirty_days_ago
+            if sixty_days_ago <= _as_utc(sub.created_at) < thirty_days_ago
         ]
     )
     subscriptions_trend = (
@@ -68,13 +77,13 @@ async def get_analytics(
     )
 
     recent_customers = len(
-        [client for client in clients if client.created_at >= thirty_days_ago]
+        [client for client in clients if _as_utc(client.created_at) >= thirty_days_ago]
     )
     previous_customers = len(
         [
             client
             for client in clients
-            if sixty_days_ago <= client.created_at < thirty_days_ago
+            if sixty_days_ago <= _as_utc(client.created_at) < thirty_days_ago
         ]
     )
     customers_trend = (

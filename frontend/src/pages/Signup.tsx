@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import api, { googleAuthUrl } from '../services/api';
+import { getErrorMessage } from '../services/api';
+
 import { useAuth } from '../context/AuthContext';
 
 const Signup: React.FC = () => {
@@ -76,7 +78,7 @@ const Signup: React.FC = () => {
         navigate('/login', { state: { message: 'Registration successful. Please log in.' } });
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'An error occurred during signup.');
+      setError(getErrorMessage(err, 'An error occurred during signup.'));
     } finally {
       setIsSubmitting(false);
     }

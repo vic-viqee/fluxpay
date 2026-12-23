@@ -1,6 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Copy, Check, Trash2, Key as KeyIcon } from 'lucide-react';
-import { createApiKey, getApiKeys, revokeApiKey, deleteApiKey } from '../../services/api';
+import { createApiKey, getApiKeys, revokeApiKey, deleteApiKey, getErrorMessage } from '../../services/api';
+
+const formatDate = (value: unknown, includeTime = false): string => {
+  if (!value) return '—';
+  const date = new Date(value as string);
+  if (Number.isNaN(date.getTime())) return '—';
+  return includeTime ? date.toLocaleString() : date.toLocaleDateString();
+};
 
 const GatewayApiKeys: React.FC = () => {
   const [apiKeys, setApiKeys] = useState<any[]>([]);
@@ -24,7 +31,7 @@ const GatewayApiKeys: React.FC = () => {
       setApiKeys(items);
     } catch (err: any) {
       console.error('Failed to fetch API keys:', err);
-      setError(err?.response?.data?.message || err?.message || 'Failed to fetch API keys.');
+      setError(getErrorMessage(err, 'Failed to fetch API keys.'));
     } finally {
       setLoading(false);
     }
@@ -42,7 +49,7 @@ const GatewayApiKeys: React.FC = () => {
       fetchApiKeys();
     } catch (err: any) {
       console.error('Failed to create API key:', err);
-      setError(err?.response?.data?.message || err?.message || 'Failed to create API key.');
+      setError(getErrorMessage(err, 'Failed to create API key.'));
     }
   };
 
@@ -170,8 +177,11 @@ const GatewayApiKeys: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                apiKeys.map((key) => (
-                  <tr key={key._id}>
+                apiKeys.map((key) => {
+                  const createdLabel = formatDate(key.createdAt ?? key.created_at);
+                  const lastUsedRaw = formatDate(key.lastUsedAt ?? key.lastUsed_at, true);
+                  return (
+                  <tr key={key._id ?? key.id}>
                     <td className="p-4 font-medium text-gray-800">{key.name}</td>
                     <td className="p-4">
                       <code className="text-sm bg-gray-100 px-2 py-1 rounded">
@@ -185,11 +195,9 @@ const GatewayApiKeys: React.FC = () => {
                         {key.isActive ? 'Active' : 'Revoked'}
                       </span>
                     </td>
+                    <td className="p-4 text-sm text-gray-600">{createdLabel}</td>
                     <td className="p-4 text-sm text-gray-600">
-                      {new Date(key.createdAt).toLocaleDateString()}
-                    </td>
-                    <td className="p-4 text-sm text-gray-600">
-                      {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleString() : 'Never'}
+                      {lastUsedRaw === '—' ? 'Never' : lastUsedRaw}
                     </td>
                     <td className="p-4">
                       <div className="flex gap-2">
@@ -210,7 +218,8 @@ const GatewayApiKeys: React.FC = () => {
                       </div>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>

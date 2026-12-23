@@ -17,6 +17,15 @@ from app.utils.logger import logger
 router = APIRouter()
 
 
+def _as_utc(value: Optional[datetime]) -> Optional[datetime]:
+    """Normalize datetimes loaded from MongoDB (usually naive) to UTC."""
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
 @router.get("/overview", response_model=dict)
 async def get_admin_overview(
     current_user: User = Depends(get_current_admin_user),
@@ -31,7 +40,7 @@ async def get_admin_overview(
         str(tx.owner_id)
         for tx in transactions
         if tx.status == "SUCCESS"
-        and tx.updated_at >= datetime.now(timezone.utc) - timedelta(days=1)
+        and _as_utc(tx.updated_at) >= datetime.now(timezone.utc) - timedelta(days=1)
     }
     total_revenue = sum(tx.amount_kes for tx in transactions if tx.status == "SUCCESS")
     monthly_map: dict[tuple[int, int], dict] = defaultdict(

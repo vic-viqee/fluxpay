@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import { getErrorMessage } from '../services/api';
+
 
 const GoogleRegistrationCompletion: React.FC = () => {
   const navigate = useNavigate();
@@ -81,7 +83,7 @@ const GoogleRegistrationCompletion: React.FC = () => {
         setError(response.data.message || 'Registration failed. Please try again.');
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'An error occurred during registration.');
+      setError(getErrorMessage(err, 'An error occurred during registration.'));
     }
   };
 

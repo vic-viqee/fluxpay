@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Send, Eye, EyeOff, ToggleLeft, ToggleRight, RefreshCw, Copy, Check } from 'lucide-react';
 import api from '../../services/api';
+import { getErrorMessage } from '../../services/api';
+
 
 interface Webhook {
   _id: string;
@@ -131,7 +133,7 @@ const GatewayWebhooks: React.FC = () => {
       };
       setTestResult({
         success: false,
-        message: axiosError.response?.data?.message || axiosError.message || 'Failed to rotate secret',
+        message: getErrorMessage(axiosError, 'Failed to rotate secret'),
         webhookId: webhook._id,
       });
       setTimeout(() => setTestResult(null), 5000);

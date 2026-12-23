@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Download, ChevronLeft, ChevronRight, Filter, RefreshCw, CheckCircle, RotateCcw, X } from 'lucide-react';
 import { gatewayTransactions, mpesa, reversal } from '../../services/gatewayApi';
+import { getErrorMessage } from '../../services/api';
 
 const GatewayTransactions: React.FC = () => {
   const [transactions, setTransactions] = useState<any[]>([]);
@@ -101,7 +102,7 @@ const GatewayTransactions: React.FC = () => {
       });
       setReversalResult(result.reversal);
     } catch (err: any) {
-      setReversalResult({ status: 'FAILED', responseDescription: err.response?.data?.message || 'Reversal failed' });
+      setReversalResult({ status: 'FAILED', responseDescription: getErrorMessage(err, 'Reversal failed') });
     } finally {
       setReversing(false);
     }

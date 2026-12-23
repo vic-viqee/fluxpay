@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import api from '../services/api';
+import { getErrorMessage } from '../services/api';
+
 import { Shield, User, Layout, Moon, Sun, CheckCircle2, AlertCircle, Key, Plus, Trash2, Copy } from 'lucide-react';
 
 type ThemeMode = 'dark' | 'light';
@@ -89,7 +91,7 @@ const Settings: React.FC = () => {
         const response = await api.get('/settings');
         setSettingsData({ ...emptySettings, ...response.data });
       } catch (err: any) {
-        setError(err.response?.data?.message || 'Failed to fetch settings data.');
+        setError(getErrorMessage(err, 'Failed to fetch settings data.'));
       } finally {
         setLoading(false);
       }
@@ -112,7 +114,7 @@ const Settings: React.FC = () => {
       setApiKeys(response.data || []); // FIXED: Remove .data
     } catch (err: any) {
       console.error('Failed to fetch API keys:', err);
-      setApiKeyError(err.response?.data?.message || 'Failed to load API keys');
+      setApiKeyError(getErrorMessage(err, 'Failed to load API keys'));
     } finally {
       setApiKeysLoading(false);
     }
@@ -130,7 +132,7 @@ const Settings: React.FC = () => {
       setNewKeyName('');
     } catch (err: any) {
       console.error('Failed to create API key:', err);
-      setApiKeyError(err.response?.data?.message || 'Failed to create API key');
+      setApiKeyError(getErrorMessage(err, 'Failed to create API key'));
     } finally {
       setCreatingKey(false);
     }
@@ -196,7 +198,7 @@ const Settings: React.FC = () => {
       setLogoFile(null);
       setMessage('Settings saved successfully.');
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to save settings.');
+      setError(getErrorMessage(err, 'Failed to save settings.'));
     } finally {
       setSaving(false);
     }
@@ -221,7 +223,7 @@ const Settings: React.FC = () => {
       setNewPassword('');
       setConfirmPassword('');
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to update password.');
+      setError(getErrorMessage(err, 'Failed to update password.'));
     } finally {
       setPasswordSaving(false);
     }

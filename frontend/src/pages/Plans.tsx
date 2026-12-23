@@ -3,8 +3,7 @@ import {
   createServicePlan,
   deleteServicePlan,
   getServicePlans,
-  updateServicePlan,
-} from '../services/api';
+  updateServicePlan, getErrorMessage } from '../services/api';
 
 type Frequency = 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'annually';
 
@@ -42,7 +41,7 @@ const Plans: React.FC = () => {
       const fetchedPlans = await getServicePlans();
       setPlans(fetchedPlans || []);
     } catch (error: any) {
-      setMessage({ text: error.response?.data?.message || 'Failed to fetch service plans.', type: 'error' });
+      setMessage({ text: getErrorMessage(error, 'Failed to fetch service plans.'), type: 'error' });
     } finally {
       setFetching(false);
     }
@@ -106,7 +105,7 @@ const Plans: React.FC = () => {
       resetForm();
       await fetchPlans();
     } catch (error: any) {
-      setMessage({ text: error.response?.data?.message || 'Failed to save service plan.', type: 'error' });
+      setMessage({ text: getErrorMessage(error, 'Failed to save service plan.'), type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -136,7 +135,7 @@ const Plans: React.FC = () => {
       }
       await fetchPlans();
     } catch (error: any) {
-      setMessage({ text: error.response?.data?.message || 'Failed to delete service plan.', type: 'error' });
+      setMessage({ text: getErrorMessage(error, 'Failed to delete service plan.'), type: 'error' });
     }
   };
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { gatewayAuth } from '../../services/gatewayApi';
+import { getErrorMessage } from '../../services/api';
 
 const GatewaySignup: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -40,7 +41,7 @@ const GatewaySignup: React.FC = () => {
         navigate('/gateway');
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Signup failed');
+      setError(getErrorMessage(err, 'Signup failed'));
     } finally {
       setLoading(false);
     }

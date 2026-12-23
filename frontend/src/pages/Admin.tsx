@@ -466,7 +466,7 @@ const Admin: React.FC = () => {
                           }}
                         />
                         <YAxis stroke="#94a3b8" fontSize={12}
-                          tickFormatter={(v) => `$${(v/1000).toFixed(0)}k`}
+                          tickFormatter={(v) => `KES ${(v/1000).toFixed(0)}k`}
                         />
                         <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '8px' }}
                           formatter={(value) => [formatKES(Number(value)), 'Revenue']}

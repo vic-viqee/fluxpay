@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api';
+import { getErrorMessage } from '../services/api';
+
 
 const ResetPassword: React.FC = () => {
   const [password, setPassword] = useState('');
@@ -24,7 +26,7 @@ const ResetPassword: React.FC = () => {
         navigate('/login');
       }, 3000);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'An error occurred. Please try again.');
+      setError(getErrorMessage(err, 'An error occurred. Please try again.'));
       setMessage('');
     }
   };

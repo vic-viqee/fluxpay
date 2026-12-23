@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { PhoneIncoming, Copy, Check, AlertCircle, RefreshCw, Info } from 'lucide-react';
 import { c2b } from '../../services/gatewayApi';
+import { getErrorMessage } from '../../services/api';
 
 const GatewayC2B: React.FC = () => {
   const [loading, setLoading] = useState(false);
@@ -46,7 +47,7 @@ const GatewayC2B: React.FC = () => {
       setRegistered(true);
       setSuccess('C2B URLs registered successfully! Manual payments via *384*# will now be tracked.');
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to register C2B URLs');
+      setError(getErrorMessage(err, 'Failed to register C2B URLs'));
     } finally {
       setRegistering(false);
     }

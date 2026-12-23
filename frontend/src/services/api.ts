@@ -18,9 +18,20 @@ const createApiInstance = (options: { skipRefresh?: boolean } = {}) => {
 
   instance.interceptors.request.use(
     (config) => {
-      const token = localStorage.getItem('token');
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
+      const requestUrl = String(config.url || '');
+      const isPortalAuthRequest =
+        requestUrl.includes('/portal/login') || requestUrl.includes('/portal/register');
+      const isPortalRequest = requestUrl.startsWith('/portal/');
+
+      // Preserve explicitly provided Authorization headers, and keep portal
+      // authentication separate from merchant authentication.
+      if (!config.headers.Authorization && !isPortalAuthRequest) {
+        const token = isPortalRequest
+          ? localStorage.getItem('portalToken')
+          : localStorage.getItem('token');
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
       }
       return config;
     },
@@ -48,6 +59,7 @@ const createApiInstance = (options: { skipRefresh?: boolean } = {}) => {
         const requestUrl = String(originalRequest?.url || '');
 
         const shouldSkipRefresh =
+          requestUrl.startsWith('/portal/') ||
           requestUrl.includes('/auth/login') ||
           requestUrl.includes('/auth/refresh-token') ||
           requestUrl.includes('/auth/signup') ||
@@ -87,6 +99,13 @@ const createApiInstance = (options: { skipRefresh?: boolean } = {}) => {
 
 export const api = createApiInstance();
 export const adminApi = createApiInstance({ skipRefresh: true });
+
+export const getErrorMessage = (err: any, fallback: string): string => {
+  const data = err?.response?.data;
+  if (typeof data?.detail === 'string') return data.detail;
+  if (typeof data?.message === 'string') return data.message;
+  return fallback;
+};
 
 export default api;
 

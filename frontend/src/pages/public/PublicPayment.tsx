@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import api from '../../services/api';
+import { getErrorMessage } from '../../services/api';
+
 
 interface PaymentLinkData {
   _id: string;
@@ -35,7 +37,7 @@ const PublicPayment: React.FC = () => {
         if (err.response?.status === 404) {
           setError('Payment link not found');
         } else if (err.response?.status === 410) {
-          setError(err.response.data.message || 'Payment link has expired');
+          setError(getErrorMessage(err, 'Payment link has expired'));
         } else {
           setError('Failed to load payment link');
         }
@@ -72,7 +74,7 @@ const PublicPayment: React.FC = () => {
       });
       setStatus('success');
     } catch (err: any) {
-      setFormError(err.response?.data?.message || 'Payment initiation failed');
+      setFormError(getErrorMessage(err, 'Payment initiation failed'));
       setStatus('form');
     }
   };

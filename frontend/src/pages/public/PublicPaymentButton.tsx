@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import api from '../../services/api';
+import { getErrorMessage } from '../../services/api';
+
 
 interface ButtonData {
   _id: string;
@@ -95,7 +97,7 @@ const PublicPaymentButton: React.FC = () => {
       
       setStatus('success');
     } catch (err: any) {
-      setFormError(err.response?.data?.message || 'Payment initiation failed');
+      setFormError(getErrorMessage(err, 'Payment initiation failed'));
       setStatus('form');
     }
   };

@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import api, { googleAuthUrl } from '../services/api';
+import { getErrorMessage } from '../services/api';
+
 import { useAuth } from '../context/AuthContext';
 
 const Login: React.FC = () => {
@@ -43,7 +45,7 @@ const Login: React.FC = () => {
         setError('Login failed. Please try again.');
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'An error occurred during login.');
+      setError(getErrorMessage(err, 'An error occurred during login.'));
     } finally {
       setLoginLoading(false);
     }

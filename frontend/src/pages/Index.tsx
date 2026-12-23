@@ -158,7 +158,7 @@ const Index: React.FC = () => {
             <FeatureCard 
               icon={<Globe className="text-accent" />}
               title="API First"
-              desc=" мощный REST API for developers. Integrate in minutes, not days."
+              desc="A powerful REST API for developers. Integrate in minutes, not days."
             />
           </div>
         </div>

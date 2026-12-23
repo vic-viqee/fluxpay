@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Phone, Copy, Check, AlertCircle } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { gatewayTransactions } from '../../services/gatewayApi';
+import { getErrorMessage } from '../../services/api';
 
 const GatewayDynamicTill: React.FC = () => {
   const [amount, setAmount] = useState('');
@@ -36,7 +37,7 @@ const GatewayDynamicTill: React.FC = () => {
       setTransactionId(response.transactionId);
       setSuccess(true);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to initiate payment');
+      setError(getErrorMessage(err, 'Failed to initiate payment'));
     } finally {
       setLoading(false);
     }

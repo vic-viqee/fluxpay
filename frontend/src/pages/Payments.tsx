@@ -10,6 +10,8 @@ import {
   AlertCircle
 } from 'lucide-react';
 import api from '../services/api';
+import { getErrorMessage } from '../services/api';
+
 import { TransactionsTable } from '../components/TransactionsTable';
 
 const Payments: React.FC = () => {
@@ -29,7 +31,7 @@ const Payments: React.FC = () => {
       setTransactions(response.data.data);
       setError(null);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to fetch transactions.');
+      setError(getErrorMessage(err, 'Failed to fetch transactions.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
